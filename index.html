@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Georgia Cities · საქართველოს ქალაქები</title>
+<meta name="claude:search" content="Trilingual (Georgian, English, Russian) interactive map of Georgian cities. Tap a city to see history, sights, traditional dishes, where to eat, people and traditions. Like a travel guide.">
+<style>
+:root{--bg:#f6f2ea;--card:#fff;--tx:#1d1b18;--mute:#6b665d;--ac:#a61e1e;--ln:#ded7c9;--land:#e6dcc6;--sea:#cddfe9;--hero:linear-gradient(135deg,#7a1313,#c4452f);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14120f;--card:#1e1b16;--tx:#f0ebe1;--mute:#a39c8e;--ac:#ff7a6b;--ln:#38332a;--land:#2b261d;--sea:#18262e}}
+:root[data-theme="dark"]{--bg:#14120f;--card:#1e1b16;--tx:#f0ebe1;--mute:#a39c8e;--ac:#ff7a6b;--ln:#38332a;--land:#2b261d;--sea:#18262e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans Georgian",system-ui,sans-serif;line-height:1.55}
+.hero{background:var(--hero);color:#fff;padding:18px 16px 16px;border-radius:0 0 22px 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hero h1{margin:0;font-size:1.25rem}
+.hero p{margin:6px 0 0;font-size:.85rem;opacity:.9}
+.lang{display:flex;gap:4px}
+.lang button{border:1px solid #fff8;background:transparent;color:#fff;border-radius:8px;padding:4px 9px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+.lang button.on{background:#fff;color:#7a1313}
+.wrap{max-width:900px;margin:0 auto}
+.map{padding:14px 12px 4px}
+svg{width:100%;height:auto;display:block;background:var(--sea);border-radius:16px;border:1px solid var(--ln)}
+.land{fill:var(--land);stroke:var(--ln);stroke-width:2}
+.dot{fill:var(--ac);stroke:#fff;stroke-width:2.5;cursor:pointer}
+.dot.on{stroke:#ffd54a;stroke-width:4}
+.lbl{font-size:13px;fill:var(--tx);pointer-events:none;font-weight:700;paint-order:stroke;stroke:var(--land);stroke-width:3px}
+.sea{font-size:12px;fill:var(--mute);font-style:italic}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px}
+.chip{flex:none;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:99px;padding:7px 15px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.panel{margin:4px 12px 28px;background:var(--card);border:1px solid var(--ln);border-radius:18px;overflow:hidden}
+.photo{height:150px;display:flex;align-items:center;justify-content:center;font-size:60px;background:linear-gradient(135deg,#c4452f,#e8a33d);position:relative}
+.photo small{position:absolute;bottom:8px;right:12px;font-size:.7rem;color:#fff;opacity:.85}
+.body{padding:16px}
+.body h2{margin:0;font-size:1.35rem}
+.reg{color:var(--mute);font-size:.85rem}
+.sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+.sec b{display:block;font-size:.9rem;color:var(--ac);margin-bottom:4px}
+.sec p,.sec li{margin:0;font-size:.92rem}
+.sec ul{margin:0;padding-left:18px}
+.eat{display:flex;flex-direction:column;gap:8px}
+.place{background:var(--bg);border-radius:12px;padding:9px 12px}
+.place strong{display:block;font-size:.92rem}
+.place span{font-size:.82rem;color:var(--mute)}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}.strip figure{flex:0 0 100%;margin:0;scroll-snap-align:start;position:relative}.strip img{width:100%;height:220px;object-fit:cover;display:block}.strip figcaption{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:.68rem;padding:3px 8px}.mp{text-decoration:none;font-size:.85rem}.mp.big{display:inline-block;background:var(--ac);color:#fff;border-radius:99px;padding:5px 14px;font-size:.85rem}.note{font-size:.78rem;color:var(--mute);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="hero"><div class="wrap"><div class="top"><h1 id="t">🇬🇪</h1><div class="lang" id="lang"></div></div><p id="sub"></p></div></div>
+<div class="wrap">
+<div class="map"><svg id="svg" viewBox="0 0 800 330" role="img" aria-label="Map of Georgia"></svg></div>
+<div class="chips" id="chips"></div>
+<div class="panel" id="panel"></div>
+</div>
+<script>
+var L=0,cur=0,K=["ka","en","ru"];
+var UI={map:["რუკაზე ნახვა","Open on map","Открыть на карте"],how:["🚗 როგორ მივიდეთ","🚗 Getting there","🚗 Как добраться"],when:["📅 როდის წავიდეთ","📅 Best time to visit","📅 Когда ехать"],
+t:["საქართველოს ქალაქები","Cities of Georgia","Города Грузии"],
+sub:["დააჭირე ქალაქს რუკაზე და გაიგე მისი ისტორია, კერძები და ტრადიციები","Tap a city to explore its history, food and traditions","Нажмите на город, чтобы узнать его историю, кухню и традиции"],
+loc:["📍 მდებარეობა","📍 Location","📍 Расположение"],
+hist:["📜 ისტორია","📜 History","📜 История"],
+sights:["🏛 სანახავი ადგილები","🏛 Sights","🏛 Достопримечательности"],
+food:["🍽 ტრადიციული კერძები","🍽 Traditional dishes","🍽 Традиционные блюда"],
+eat:["📌 სად ვჭამოთ","📌 Where to eat","📌 Где поесть"],
+soon:["ადგილები მალე დაემატება","Places will be added soon","Места скоро добавим"],
+ppl:["👥 ხალხი და ტრადიციები","👥 People & traditions","👥 Люди и традиции"],
+ph:["აქ დაემატება ფოტო","Photo coming soon","Здесь будет фото"],
+chk:["გადაამოწმე მისამართი და სამუშაო საათები წასვლამდე.","Check address and opening hours before you go.","Проверяйте адрес и часы работы перед визитом."]};
+var C=[];
+fetch("cities.json").then(function(r){return r.json()}).then(function(d){C=d;init()}).catch(function(){document.getElementById("panel").textContent="Could not load cities.json (open via a web server)"});
+function ph(c){var p=c.photos||[];if(!p.length)return'<div class="photo">'+c.e+"<small>"+UI.ph[L]+"</small></div>";return'<div class="strip">'+p.map(function(x){return'<figure><img loading="lazy" src="'+x.url+'" alt="'+c.n[L]+'"><figcaption>'+x.credit+" · "+x.license+"</figcaption></figure>"}).join("")+"</div>"}
+function init(){
+var ns="http://www.w3.org/2000/svg",svg=document.getElementById("svg"),panel=document.getElementById("panel"),chips=document.getElementById("chips");
+function px(c){return[(c.lon-39.9)*115,(43.7-c.lat)*115]}
+var B=[[41.54,41.52],[41.8,41.45],[42.5,41.4],[42.9,41.6],[43.45,41.5],[43.5,41.15],[44.2,41.25],[44.8,41.05],[45.35,41.45],[46.7,41.35],[46.4,41.85],[45.7,42.55],[45.0,42.7],[44.5,42.65],[43.0,42.75],[42.0,43.2],[40.5,43.55],[39.99,43.41],[41.0,42.99],[41.58,42.4],[41.67,42.15],[41.64,41.65]];
+function mk(t,a){var e=document.createElementNS(ns,t);for(var k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e}
+mk("polygon",{"class":"land",points:B.map(function(p){var q=px({lon:p[0],lat:p[1]});return q[0]+","+q[1]}).join(" ")});
+var seaT=mk("text",{"class":"sea",x:20,y:190}),dots=[],lbls=[],btns=[];
+C.forEach(function(c,i){var p=px(c);var d=mk("circle",{"class":"dot",cx:p[0],cy:p[1],r:9});d.onclick=function(){cur=i;draw()};dots.push(d);lbls.push(mk("text",{"class":"lbl",x:p[0],y:p[1]-14,"text-anchor":"middle"}));
+var b=document.createElement("button");b.className="chip";b.onclick=function(){cur=i;draw()};chips.appendChild(b);btns.push(b)});
+var lg=document.getElementById("lang");["ქარ","EN","РУС"].forEach(function(s,i){var b=document.createElement("button");b.textContent=s;b.onclick=function(){L=i;document.documentElement.lang=K[i];try{localStorage.setItem("lang",i)}catch(e){}draw()};lg.appendChild(b)});
+function mp(q){return' <a class="mp" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)+'">📍</a>'}
+function li(a){return"<ul>"+a.map(function(x){return"<li>"+x[L]+(x[3]||x[1]?mp(x[3]||(x[1]+" "+C[cur].n[1]+" Georgia")):"")+"</li>"}).join("")+"</ul>"}
+function lf(a){return"<ul>"+a.map(function(x){return"<li>"+x[L]+"</li>"}).join("")+"</ul>"}
+function sec(t,x){return'<div class="sec"><b>'+UI[t][L]+"</b>"+x+"</div>"}
+function draw(){var c=C[cur];try{history.replaceState(null,"","#"+c.id)}catch(e){}
+document.getElementById("t").textContent="🇬🇪 "+UI.t[L];document.getElementById("sub").textContent=UI.sub[L];
+seaT.textContent=["შავი ზღვა","Black Sea","Чёрное море"][L];
+Array.prototype.forEach.call(lg.children,function(b,i){b.classList.toggle("on",i===L)});
+C.forEach(function(x,i){lbls[i].textContent=x.n[L];btns[i].textContent=x.n[L];dots[i].classList.toggle("on",i===cur);btns[i].classList.toggle("on",i===cur)});
+var eat=c.w.length?'<div class="eat">'+c.w.map(function(w){return'<div class="place"><strong>'+w[0]+mp(w[2]||(w[0]+" "+c.n[1]+" Georgia"))+"</strong><span>"+w[1][L]+"</span></div>"}).join("")+'</div><div class="note">'+UI.chk[L]+"</div>":"<p>"+UI.soon[L]+"</p>";
+panel.innerHTML=ph(c)+'<div class="body"><h2>'+c.n[L]+'</h2><div class="reg">'+c.r[L]+"</div>"+sec("loc","<p>"+c.loc[L]+"</p><p><a class=\"mp big\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/search/?api=1&query="+c.lat+","+c.lon+"\">📍 "+UI.map[L]+"</a></p>")+(c.how?sec("how","<p>"+c.how[L]+"</p>"):"")+(c.when?sec("when","<p>"+c.when[L]+"</p>"):"")+sec("hist","<p>"+c.h[L]+"</p>")+sec("sights",li(c.s))+sec("food",lf(c.f))+sec("eat",eat)+sec("ppl","<p>"+c.p[L]+"</p>")+"</div>"}
+var sl=null;try{sl=localStorage.getItem("lang")}catch(e){}if(sl!==null&&K[+sl]){L=+sl;document.documentElement.lang=K[L]}
+var h=(location.hash||"").slice(1);C.forEach(function(x,i){if(x.id===h)cur=i});
+draw();
+}
+</script>
+</body>
+</html>
